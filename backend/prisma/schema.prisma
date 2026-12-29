@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+enum Stage {
+  RECEIVED
+  IN_REVIEW
+  AWAITING_HUMAN
+  NEEDS_INFO
+  APPROVED
+  DECLINED
+}
+
+enum ReviewMode {
+  HUMAN_APPROVAL_REQUIRED
+  EXCEPTION_ONLY
+}
+
+enum ExecutionState {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum Outcome {
+  APPROVE
+  DECLINE
+  REQUEST_INFO
+}
+
+model OnboardingCase {
+  id String @id
+  applicant String
+  product String
+  country String
+  reviewData Json?
+  createdAt DateTime @default(now())
+  workflow WorkflowStatus?
+  executions AgentExecution[]
+  findings Finding[]
+  decisions HumanDecision[]
+  logs AuditLog[]
+}
+
+model WorkflowStatus {
+  caseId String @id
+  onboardingCase OnboardingCase @relation(fields: [caseId], references: [id])
+  stage Stage @default(RECEIVED)
+  mode ReviewMode?
+  recommendation String?
+  explanation String?
+  finalizedBy String?
+  finalizedAt DateTime?
+  updatedAt DateTime @updatedAt
+}
+
+model AgentExecution {
+  id String @id @default(cuid())
+  caseId String
+  onboardingCase OnboardingCase @relation(fields: [caseId], references: [id])
+  agent String
+  state ExecutionState @default(PENDING)
+  startedAt DateTime?
+  endedAt DateTime?
+  attempt Int @default(0)
+  confidence Float?
+  result Json?
+  error String?
+  findings Finding[]
+  @@unique([id, caseId])
+  @@index([caseId])
+}
+
+model Finding {
+  id String @id @default(cuid())
+  caseId String
+  onboardingCase OnboardingCase @relation(fields: [caseId], references: [id])
+  executionId String?
+  execution AgentExecution? @relation(fields: [executionId, caseId], references: [id, caseId], onDelete: Restrict)
+  severity Severity
+  description String
+  code String?
+  confidence Float?
+  createdAt DateTime @default(now())
+  @@index([caseId])
+}
+
+model HumanDecision {
+  id String @id @default(cuid())
+  caseId String
+  onboardingCase OnboardingCase @relation(fields: [caseId], references: [id])
+  reviewer String
+  outcome Outcome
+  rationale String
+  createdAt DateTime @default(now())
+  @@index([caseId])
+  @@unique([caseId])
+}
+
+model AuditLog {
+  id String @id @default(cuid())
+  caseId String
+  onboardingCase OnboardingCase @relation(fields: [caseId], references: [id])
+  actor String
+  action String
+  createdAt DateTime @default(now())
+  @@index([caseId, createdAt])
+}
