@@ -84,4 +84,3 @@ Before real use, add authenticated reviewer identities and role based authorizat
 ## AI tool disclosure
 
 Codex assisted with the project architecture, implementation, documentation, and tests. The architecture keeps each agent's contract and responsibility separate, centralizes workflow transitions in the supervisor, and separates recommendations from final decisions so failure and uncertainty cannot silently become an automatic approval.
-
